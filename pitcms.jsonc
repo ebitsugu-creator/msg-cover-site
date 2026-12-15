@@ -257,13 +257,42 @@
           ]
         },
               {
-          "name": "subcategory",
-          "type": "relation",
-          "label": "サブカテゴリ",
-          "collection": "subcategoryManagement",
-          "displayField": "label",
-          "required": true
-        },
+                "name": "subcategory",
+                "type": "select",
+                "label": "サブカテゴリ",
+                "required": true,
+                "options": [
+                  {
+                    "value": "featured_employment_social",
+                    "label": "【推しネタ】雇用・社会問題を斬る"
+                  },
+                  {
+                    "value": "featured_promo",
+                    "label": "【推しネタ】プロモーション・その他"
+                  },
+                  {
+                    "value": "entry-gru5E22ZnX7r",
+                    "label": "【推しネタ】地方行政の危機"
+                  },
+                  {
+                    "value": "entry-cqIviWfMwrXK",
+                    "label": "どうする、港区？"
+                  },
+                  {
+                    "value": "events_advance",
+                    "label": "【イベント・勉強会】事前告知"
+                  },
+                  {
+                    "value": "events_study_library",
+                    "label": "【イベント・勉強会】スタディ・ライブラリ"
+                  },
+                  {
+                    "value": "events_party_library",
+                    "label": "【イベント・勉強会】イベント・ライブラリ"
+                  }
+                ],
+                "note": "推しネタ・イベントの使用中の候補です。大カテゴリに合うものを選んでください。"
+              },
         {
           "name": "title",
           "type": "text",
