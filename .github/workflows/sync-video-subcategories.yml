@@ -1,0 +1,80 @@
+name: 動画記事のサブカテゴリを更新
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'content/subcategories/*.json'
+      - '.github/workflows/sync-video-subcategories.yml'
+permissions:
+  contents: write
+concurrency:
+  group: sync-video-subcategories
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 使用中の候補だけを動画記事に設定
+        run: |
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          p = Path("pitcms.jsonc")
+          raw = p.read_text(encoding="utf-8-sig")
+          cfg = json.loads(raw)
+          def named(items, key):
+              item, = [x for x in items if x["name"] == key]
+              return item
+          fields = named(cfg["collections"], "videoArticles")["fields"]
+          field = named(fields, "subcategory")
+          groups = [x["value"] for x in named(fields, "category")["options"]]
+          if set(groups) != {"featured", "events"}:
+              raise ValueError("動画記事の大カテゴリを確認してください")
+          rows = []
+          for path in sorted(Path("content/subcategories").glob("*.json")):
+              item = json.loads(path.read_text(encoding="utf-8-sig"))
+              group = item.get("category")
+              if group not in groups:
+                  continue
+              if item.get("status") not in ("active", "inactive"):
+                  raise ValueError(f"{path}: 状態を確認してください")
+              label = item["label"].strip()
+              if item["status"] != "active" or label.startswith("【統合済"):
+                  continue
+              if not label:
+                  raise ValueError(f"{path}: 名前が空です")
+              order = item.get("displayOrder")
+              rows.append((groups.index(group), float(order) if order not in (None,"") else float("inf"), label, path.stem))
+          if not rows:
+              raise ValueError("使用中の候補がないため変更を中止しました")
+          opts = [dict(value=slug,label=label) for _,_,label,slug in sorted(rows)]
+          new = dict(name="subcategory", type="select", label="サブカテゴリ", required=True, options=opts,
+                     note="推しネタ・イベントの使用中の候補です。大カテゴリに合うものを選んでください。")
+          if field != new:
+              start = raw.index('"videoArticles"')
+              pos = raw.index('"subcategory"', start)
+              left = raw.rindex("{", start, pos)
+              old, end = json.JSONDecoder().raw_decode(raw, left)
+              if old != field:
+                  raise ValueError("設定の位置を確認してください")
+              indent = re.match(r'[ \t]*',raw[raw.rfind("\n",0,left)+1:left])[0]
+              output = raw[:left] + json.dumps(new,ensure_ascii=False,indent=2).replace("\n","\n"+indent) + raw[end:]
+              field.clear()
+              field.update(new)
+              if json.loads(output) != cfg:
+                  raise ValueError("差分検証エラー")
+              p.write_text(output,encoding="utf-8")
+          print(len(opts), "件")
+          PY
+          if ! git diff --quiet -- pitcms.jsonc; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add pitcms.jsonc
+            git commit -m "動画記事のサブカテゴリ候補を更新"
+            git push origin HEAD:main
+          fi
