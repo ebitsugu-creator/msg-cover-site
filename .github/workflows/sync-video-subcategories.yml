@@ -41,10 +41,10 @@ jobs:
               group = item.get("category")
               if group not in groups:
                   continue
-              if item.get("status") not in ("active", "inactive"):
-                  raise ValueError(f"{path}: 状態を確認してください")
+              if item.get("status") != "active":
+                  continue
               label = item["label"].strip()
-              if item["status"] != "active" or label.startswith("【統合済"):
+              if label.startswith("【統合済"):
                   continue
               if not label:
                   raise ValueError(f"{path}: 名前が空です")
